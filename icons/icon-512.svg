@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg512" cx="50%" cy="44%" r="60%">
+      <stop offset="0%" stop-color="#ff3c78" stop-opacity="0.40"/>
+      <stop offset="48%" stop-color="#e10f37" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#040208" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="rose512" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff7ca8"/>
+      <stop offset="55%" stop-color="#e10f37"/>
+      <stop offset="100%" stop-color="#7a0724"/>
+    </linearGradient>
+    <filter id="glow512" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="#040208"/>
+  <rect width="512" height="512" rx="116" fill="url(#bg512)"/>
+  <circle cx="256" cy="256" r="176" fill="none" stroke="#ffd48c" stroke-opacity="0.28" stroke-width="3.5"/>
+  <circle cx="256" cy="256" r="198" fill="none" stroke="#ff3c78" stroke-opacity="0.18" stroke-width="2" stroke-dasharray="10 14"/>
+  <g fill="#ffd48c" opacity="0.88">
+    <circle cx="108" cy="126" r="5"/><circle cx="404" cy="140" r="4.5"/>
+    <circle cx="388" cy="384" r="5.5"/><circle cx="126" cy="374" r="4"/>
+    <circle cx="256" cy="52" r="4"/><circle cx="256" cy="460" r="4"/>
+  </g>
+  <g transform="translate(256 256)" filter="url(#glow512)">
+    <path d="M0 -134 C54 -112 64 -42 0 -10 C-64 -42 -54 -112 0 -134 Z" fill="url(#rose512)"/>
+    <path d="M0 -134 C54 -112 64 -42 0 -10 C-64 -42 -54 -112 0 -134 Z" fill="url(#rose512)" transform="rotate(60)"/>
+    <path d="M0 -134 C54 -112 64 -42 0 -10 C-64 -42 -54 -112 0 -134 Z" fill="url(#rose512)" transform="rotate(120)"/>
+    <path d="M0 -134 C54 -112 64 -42 0 -10 C-64 -42 -54 -112 0 -134 Z" fill="url(#rose512)" transform="rotate(180)"/>
+    <path d="M0 -134 C54 -112 64 -42 0 -10 C-64 -42 -54 -112 0 -134 Z" fill="url(#rose512)" transform="rotate(240)"/>
+    <path d="M0 -134 C54 -112 64 -42 0 -10 C-64 -42 -54 -112 0 -134 Z" fill="url(#rose512)" transform="rotate(300)"/>
+    <path d="M0 -82 C34 -66 40 -24 0 -5 C-40 -24 -34 -66 0 -82 Z" fill="#ff3c78" transform="rotate(30)"/>
+    <path d="M0 -82 C34 -66 40 -24 0 -5 C-40 -24 -34 -66 0 -82 Z" fill="#ff3c78" transform="rotate(102)"/>
+    <path d="M0 -82 C34 -66 40 -24 0 -5 C-40 -24 -34 -66 0 -82 Z" fill="#ff3c78" transform="rotate(174)"/>
+    <path d="M0 -82 C34 -66 40 -24 0 -5 C-40 -24 -34 -66 0 -82 Z" fill="#ff3c78" transform="rotate(246)"/>
+    <path d="M0 -82 C34 -66 40 -24 0 -5 C-40 -24 -34 -66 0 -82 Z" fill="#ff3c78" transform="rotate(318)"/>
+    <path d="M0 -48 L11 -11 L48 0 L11 11 L0 48 L-11 11 L-48 0 L-11 -11 Z" fill="#ffd48c"/>
+    <circle r="11" fill="#fff7e6"/>
+  </g>
+</svg>

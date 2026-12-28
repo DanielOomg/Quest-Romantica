@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#040208">
+  <meta name="description" content="Nuestro 2026 — Un viaje romántico por nuestros recuerdos antes de recibir el 2027.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Nuestro 2026</title>
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.svg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <canvas id="cosmos-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- ==================== VIEW 1: WELCOME ==================== -->
+    <main id="view-welcome" class="view view-welcome is-active" data-view="welcome">
+      <header class="top-bar top-bar--end">
+        <button type="button" id="btn-open-studio" class="btn-subtle" aria-haspopup="dialog">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
+          </svg>
+          <span>Personalizar</span>
+        </button>
+      </header>
+
+      <section class="welcome-hero" aria-labelledby="welcome-title">
+        <div class="welcome-constellation-space" aria-hidden="true"></div>
+
+        <div class="welcome-copy">
+          <p id="welcome-greeting" class="welcome-greeting"></p>
+          <h1 id="welcome-title" class="welcome-title"></h1>
+          <p id="welcome-subtitle" class="welcome-subtitle"></p>
+        </div>
+
+        <div class="welcome-actions">
+          <button type="button" id="btn-start" class="btn-primary btn-glow">
+            <span>Comenzar nuestro viaje</span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
+            </svg>
+          </button>
+
+          <div id="welcome-secondary" class="welcome-secondary" hidden>
+            <button type="button" id="btn-continue" class="btn-ghost-link">Continuar</button>
+            <span class="dot-sep" aria-hidden="true">·</span>
+            <button type="button" id="btn-welcome-summary" class="btn-ghost-link">Ver resumen</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="welcome-footer">
+        <p id="welcome-whisper" class="welcome-whisper"></p>
+      </footer>
+    </main>
+
+    <!-- ==================== VIEW 2: QUIZ ==================== -->
+    <section id="view-quiz" class="view view-quiz" data-view="quiz" aria-label="Recuerdos de 2026" hidden>
+      <header class="quiz-header">
+        <button type="button" id="btn-quiz-home" class="icon-btn" aria-label="Volver al inicio">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+
+        <div class="progress-constellation">
+          <div id="progress-dots" class="progress-dots" role="navigation" aria-label="Progreso de preguntas"></div>
+          <span id="progress-counter" class="progress-counter" aria-live="polite">1 / 7</span>
+        </div>
+
+        <button type="button" id="btn-quiz-studio" class="icon-btn" aria-label="Personalizar" aria-haspopup="dialog">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z" />
+          </svg>
+        </button>
+      </header>
+
+      <div id="quiz-stage" class="quiz-stage">
+        <article id="question-card" class="question-card glass-panel">
+          <figure id="memory-frame" class="memory-frame" hidden>
+            <img id="memory-image" class="memory-image" alt="">
+            <figcaption id="memory-caption" class="memory-caption"></figcaption>
+          </figure>
+
+          <h2 id="question-prompt" class="question-prompt"></h2>
+          <p id="question-hint" class="question-hint"></p>
+
+          <div id="answer-area" class="answer-area"></div>
+          <div id="reaction-box" class="reaction-box" aria-live="polite" hidden></div>
+        </article>
+      </div>
+
+      <footer class="quiz-footer">
+        <button type="button" id="btn-prev" class="btn-secondary">Anterior</button>
+        <button type="button" id="btn-next" class="btn-primary">Siguiente</button>
+      </footer>
+    </section>
+
+    <!-- ==================== VIEW 3: GRAND FINALE ==================== -->
+    <section id="view-finale" class="view view-finale" data-view="finale" aria-label="Sorpresa final" hidden>
+      <header class="top-bar top-bar--end">
+        <button type="button" id="btn-finale-studio" class="icon-btn" aria-label="Personalizar" aria-haspopup="dialog">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="finale-rose-space" aria-hidden="true"></div>
+
+      <div id="finale-content" class="finale-content">
+        <blockquote id="finale-quote" class="finale-quote"></blockquote>
+
+        <div id="finale-details" class="finale-details">
+          <p id="finale-message" class="finale-message"></p>
+          <p id="finale-signature" class="finale-signature"></p>
+
+          <div class="finale-actions">
+            <button type="button" id="btn-view-summary" class="btn-primary btn-glow">
+              Ver nuestro resumen 2026
+            </button>
+
+            <div class="finale-actions-row">
+              <button type="button" id="btn-download-card" class="btn-secondary">
+                Descargar tarjeta recuerdo
+              </button>
+              <button type="button" id="btn-restart" class="btn-ghost">
+                Volver a empezar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: SUMMARY ==================== -->
+    <section id="view-summary" class="view view-summary" data-view="summary" aria-label="Nuestro resumen 2026" hidden>
+      <header class="top-bar">
+        <button type="button" id="btn-summary-back-rose" class="btn-subtle">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6" />
+          </svg>
+          <span>Volver a la rosa</span>
+        </button>
+
+        <button type="button" id="btn-summary-studio" class="btn-subtle" aria-haspopup="dialog">
+          <span>Personalizar</span>
+        </button>
+      </header>
+
+      <div class="summary-scroll">
+        <header class="summary-hero">
+          <p id="summary-couple" class="summary-couple"></p>
+          <h2 id="summary-title" class="summary-title"></h2>
+          <p id="summary-quote" class="summary-quote"></p>
+        </header>
+
+        <div class="summary-actions">
+          <button type="button" id="btn-summary-download" class="btn-primary btn-glow">
+            Descargar imagen
+          </button>
+          <button type="button" id="btn-summary-whatsapp" class="btn-secondary">
+            Copiar para WhatsApp
+          </button>
+        </div>
+
+        <ol id="keepsake-timeline" class="keepsake-timeline"></ol>
+
+        <footer class="summary-footer">
+          <button type="button" id="btn-summary-rose-bottom" class="btn-ghost">Volver a la rosa</button>
+          <button type="button" id="btn-summary-home" class="btn-ghost">Volver al inicio</button>
+        </footer>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== STUDIO / EDITOR DIALOG ==================== -->
+  <dialog id="studio-dialog" class="studio-dialog" aria-labelledby="studio-title">
+    <div class="studio-shell">
+      <header class="studio-header">
+        <div>
+          <h2 id="studio-title" class="studio-title">Personalizar recuerdos</h2>
+          <p class="studio-subtitle">Cada cambio se guarda automáticamente en este dispositivo.</p>
+        </div>
+        <button type="button" id="btn-close-studio" class="icon-btn" aria-label="Cerrar editor">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </header>
+
+      <nav class="studio-tabs" role="tablist" aria-label="Secciones de edición">
+        <button type="button" class="studio-tab is-active" role="tab" aria-selected="true" aria-controls="panel-dedicatoria" id="tab-dedicatoria" data-tab="dedicatoria">
+          Dedicatoria
+        </button>
+        <button type="button" class="studio-tab" role="tab" aria-selected="false" aria-controls="panel-preguntas" id="tab-preguntas" data-tab="preguntas">
+          Preguntas y fotos
+        </button>
+        <button type="button" class="studio-tab" role="tab" aria-selected="false" aria-controls="panel-datos" id="tab-datos" data-tab="datos">
+          Guardar / Compartir
+        </button>
+      </nav>
+
+      <div class="studio-body">
+        <!-- Tab 1: Dedicatoria -->
+        <section id="panel-dedicatoria" class="studio-panel is-active" role="tabpanel" aria-labelledby="tab-dedicatoria">
+          <div class="field-group">
+            <label class="field-label" for="meta-title">Título principal</label>
+            <input type="text" id="meta-title" class="field-input" data-meta="title" placeholder="Nuestro 2026">
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="meta-subtitle">Subtítulo de bienvenida</label>
+            <textarea id="meta-subtitle" class="field-textarea" rows="2" data-meta="subtitle" placeholder="Un viaje por nuestros recuerdos..."></textarea>
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label class="field-label" for="meta-toName">Para</label>
+              <input type="text" id="meta-toName" class="field-input" data-meta="toName" placeholder="Mi amor">
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="meta-fromName">De</label>
+              <input type="text" id="meta-fromName" class="field-input" data-meta="fromName" placeholder="Tu persona favorita">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="meta-finaleQuote">Frase poética de la rosa final</label>
+            <textarea id="meta-finaleQuote" class="field-textarea" rows="2" data-meta="finaleQuote" placeholder="Hay cosas que también se pueden programar con el corazón."></textarea>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="meta-finaleMessage">Mensaje final de despedida de año</label>
+            <textarea id="meta-finaleMessage" class="field-textarea" rows="3" data-meta="finaleMessage" placeholder="Gracias por llenar este 2026 de luz..."></textarea>
+          </div>
+        </section>
+
+        <!-- Tab 2: Preguntas y fotos -->
+        <section id="panel-preguntas" class="studio-panel" role="tabpanel" aria-labelledby="tab-preguntas" hidden>
+          <div class="studio-questions-toolbar">
+            <p class="studio-helper-text">Edita las preguntas, agrega tus propias fotos o crea nuevos recuerdos.</p>
+            <button type="button" id="btn-add-question" class="btn-secondary btn-compact">
+              + Nueva pregunta
+            </button>
+          </div>
+          <div id="studio-questions-list" class="studio-questions-list"></div>
+        </section>
+
+        <!-- Tab 3: Guardar / Compartir -->
+        <section id="panel-datos" class="studio-panel" role="tabpanel" aria-labelledby="tab-datos" hidden>
+          <div class="studio-data-card">
+            <h3 class="studio-card-title">Respaldar o compartir plantilla</h3>
+            <p class="studio-helper-text">
+              Descarga un archivo JSON con tu dedicatoria, preguntas, fotos y respuestas para enviarlo o guardarlo como recuerdo.
+            </p>
+            <div class="studio-data-actions">
+              <button type="button" id="btn-export-json" class="btn-secondary">Exportar JSON</button>
+              <button type="button" id="btn-import-json" class="btn-secondary">Importar JSON</button>
+              <input type="file" id="input-import-json" accept="application/json,.json" hidden>
+            </div>
+          </div>
+
+          <div class="studio-data-card studio-data-card--danger">
+            <h3 class="studio-card-title">Volver a la plantilla original</h3>
+            <p class="studio-helper-text">
+              Restaura las 7 preguntas originales de 2026 y borra tus ediciones y respuestas guardadas en este navegador.
+            </p>
+            <button type="button" id="btn-reset-default" class="btn-danger">Restablecer plantilla original</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
