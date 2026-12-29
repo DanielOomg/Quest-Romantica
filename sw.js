@@ -1,4 +1,4 @@
-const CACHE_NAME = 'year-end-quiz-template-v1';
+const CACHE_NAME = 'year-end-quiz-template-v2';
 const APP_SHELL = [
   './',
   './index.html',

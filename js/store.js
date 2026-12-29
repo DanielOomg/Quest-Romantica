@@ -373,7 +373,10 @@ export function loadState() {
       return getDefaultState();
     }
     const parsed = JSON.parse(serialized);
-    return normalizeState(parsed);
+    const normalized = normalizeState(parsed);
+    normalized.answers = {};
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+    return normalized;
   } catch {
     return getDefaultState();
   }
@@ -385,6 +388,7 @@ export function saveState(state) {
       return { ok: false, error: 'El almacenamiento local no está disponible en este navegador.' };
     }
     const normalized = normalizeState(state);
+    normalized.answers = {};
     localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
     return { ok: true };
   } catch (err) {

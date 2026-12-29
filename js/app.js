@@ -588,13 +588,13 @@ function renderFinale() {
   finaleTimers.push(
     setTimeout(() => {
       finaleQuote.classList.add('is-visible');
-    }, 2200)
+    }, 3600)
   );
 
   finaleTimers.push(
     setTimeout(() => {
       finaleDetails.classList.add('is-visible');
-    }, 3800)
+    }, 5200)
   );
 }
 

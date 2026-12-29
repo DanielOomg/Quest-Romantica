@@ -7,7 +7,7 @@
 
 const BG_COLOR = '#040208';
 const MAX_DPR = 2;
-const ROSE_DURATION = 5.5; // seconds from entering rose-finale to full bloom
+const ROSE_DURATION = 5.0; // seconds from entering rose-finale to full bloom
 
 const PALETTE = {
   stem: '#1ec878',
@@ -17,6 +17,8 @@ const PALETTE = {
   inner: '#ffaacd',
   core: '#fff4f8',
   gold: '#ffd48c',
+  amber: '#ff9e58',
+  champagne: '#ffecc2',
   lavender: '#c77dff',
   sakuraLight: '#ffc2da',
   sakuraMid: '#ff7aa8',
@@ -51,6 +53,11 @@ function lerp(a, b, t) {
 function easeOutCubic(t) {
   const inv = 1 - clamp(t, 0, 1);
   return 1 - inv * inv * inv;
+}
+
+function easeInOutCubic(t) {
+  const x = clamp(t, 0, 1);
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }
 
 function easeInOutSine(t) {
@@ -170,9 +177,16 @@ export class CosmosEngine {
     this.sakuraElapsed = 0;
     this.sakuraGustPhase = 0;
 
-    // Fireworks scheduler
+    // Fireworks scheduler & festive atmosphere state
     this.fireworkTimer = 0;
     this.fireworkSalvoQueue = [];
+    this.fireworkElapsed = 0;
+    this.skyLanterns = [];
+    this.fireworkBokeh = [];
+    this.fireworkEmbers = [];
+    this.cityBuildings = [];
+    this.cityLights = [];
+    this.festiveArcPoints = [];
 
     // Bound listeners
     this._onResize = this._handleResize.bind(this);
@@ -187,6 +201,7 @@ export class CosmosEngine {
     this._initConstellationHeart();
     this._initQuizSparkles();
     this._initSakuraScene();
+    this._initFireworksScene();
   }
 
   _initSprites() {
@@ -198,6 +213,8 @@ export class CosmosEngine {
       PALETTE.inner,
       PALETTE.core,
       PALETTE.gold,
+      PALETTE.amber,
+      PALETTE.champagne,
       PALETTE.lavender,
       PALETTE.sakuraLight,
       PALETTE.sakuraMid,
@@ -270,6 +287,9 @@ export class CosmosEngine {
         this._initRoseFinale();
       }
     } else if (mode === 'fireworks') {
+      if (prev !== 'fireworks') {
+        this.fireworkElapsed = 0;
+      }
       this.fireworkTimer = 0.72;
       this.fireworkSalvoQueue = [];
       // Immediate celebratory salvo within 0.25s framed around the upper sky & sides
@@ -432,6 +452,18 @@ export class CosmosEngine {
         bk.x *= sx;
         bk.y *= sy;
       }
+      for (const bk of this.fireworkBokeh) {
+        bk.x *= sx;
+        bk.y *= sy;
+      }
+      for (const em of this.fireworkEmbers) {
+        em.x *= sx;
+        em.y *= sy;
+      }
+      for (const ln of this.skyLanterns) {
+        ln.x *= sx;
+        ln.y *= sy;
+      }
     }
   }
 
@@ -490,12 +522,12 @@ export class CosmosEngine {
         text: POETIC_TOKENS[i % POETIC_TOKENS.length],
         x: rand(0.06, 0.94) * this.width,
         y: rand(0.08, 0.94) * this.height,
-        vy: rand(-14, -5),
-        swayAmp: rand(8, 24),
-        swaySpeed: rand(0.4, 1.0),
+        vy: rand(-42, -22),
+        swayAmp: rand(12, 26),
+        swaySpeed: rand(0.85, 1.55),
         phase: rand(0, Math.PI * 2),
         fontSize: rand(11, 15),
-        alpha: rand(0.13, 0.28),
+        alpha: rand(0.18, 0.34),
         color: isGold ? PALETTE.gold : PALETTE.inner,
       });
     }
@@ -716,6 +748,166 @@ export class CosmosEngine {
   }
 
   /**
+   * Build festive New Year's Eve atmosphere for 'fireworks' mode:
+   * distant dreamy city skyline + twinkling warm lights, floating sky lanterns
+   * along left/right margins, champagne/gold bokeh orbs, floating embers, and
+   * a delicate top constellation shimmer arc.
+   */
+  _initFireworksScene() {
+    // 1. Subtle distant skyline silhouette (normalized coordinates)
+    this.cityBuildings = [];
+    this.cityLights = [];
+    let cursorX = 0.04;
+    while (cursorX < 0.96) {
+      // Leave slight soft rolling gaps near edges so hills breathe
+      const edgeBias = Math.abs(cursorX - 0.5);
+      if (Math.random() < 0.22 + edgeBias * 0.25) {
+        cursorX += rand(0.02, 0.05);
+        continue;
+      }
+      const bw = rand(0.018, 0.042);
+      const centerLift = Math.max(0, 1 - edgeBias * 2.1);
+      const bh = rand(0.022, 0.046) + centerLift * rand(0.012, 0.038);
+      const hasSpire = centerLift > 0.35 && Math.random() < 0.32;
+      this.cityBuildings.push({
+        nx: cursorX,
+        nw: bw,
+        nh: bh,
+        hasSpire,
+        spireH: hasSpire ? rand(0.01, 0.024) : 0,
+      });
+
+      // Tiny twinkling warm windows on each building
+      const lightCount = Math.floor(rand(2, 6));
+      for (let i = 0; i < lightCount; i++) {
+        this.cityLights.push({
+          nx: cursorX + rand(0.18, 0.82) * bw,
+          nyOffset: rand(0.18, 0.86) * bh,
+          size: rand(0.9, 1.8),
+          alpha: rand(0.32, 0.88),
+          twinkleSpeed: rand(1.1, 3.2),
+          phase: rand(0, Math.PI * 2),
+          color:
+            Math.random() < 0.68
+              ? PALETTE.gold
+              : Math.random() < 0.72
+                ? PALETTE.champagne
+                : PALETTE.inner,
+        });
+      }
+      cursorX += bw + rand(0.002, 0.012);
+    }
+
+    // Scattered warm village lights tucked along the lower hills
+    for (let i = 0; i < 24; i++) {
+      this.cityLights.push({
+        nx: rand(0.02, 0.98),
+        nyOffset: rand(0.006, 0.028),
+        size: rand(0.9, 1.6),
+        alpha: rand(0.24, 0.68),
+        twinkleSpeed: rand(0.9, 2.8),
+        phase: rand(0, Math.PI * 2),
+        color: Math.random() < 0.7 ? PALETTE.amber : PALETTE.gold,
+      });
+    }
+
+    // 2. Floating golden & amber sky lanterns rising along left & right margins
+    this.skyLanterns = [];
+    const lanternCount = 12;
+    for (let i = 0; i < lanternCount; i++) {
+      const side = i % 2 === 0 ? 'left' : 'right';
+      this.skyLanterns.push(this._createSkyLantern(side, true));
+    }
+
+    // 3. Champagne & gold atmospheric bokeh orbs
+    this.fireworkBokeh = [];
+    const bokehColors = [PALETTE.gold, PALETTE.champagne, PALETTE.amber, PALETTE.inner];
+    for (let i = 0; i < 18; i++) {
+      const inMargin = i < 12;
+      const onLeft = i % 2 === 0;
+      const bx = inMargin
+        ? onLeft
+          ? rand(0.02, 0.34) * this.width
+          : rand(0.66, 0.98) * this.width
+        : rand(0.18, 0.82) * this.width;
+      this.fireworkBokeh.push({
+        x: bx,
+        y: Math.random() * this.height,
+        vx: rand(-5, 5),
+        vy: rand(-12, -4),
+        r: rand(12, 32),
+        alpha: rand(0.04, 0.105),
+        color: pick(bokehColors),
+        phase: rand(0, Math.PI * 2),
+        pulseSpeed: rand(0.6, 1.4),
+      });
+    }
+
+    // 4. Delicate floating warm embers / champagne sparks
+    this.fireworkEmbers = [];
+    const emberColors = [PALETTE.gold, PALETTE.champagne, PALETTE.amber, PALETTE.inner, PALETTE.core];
+    for (let i = 0; i < 36; i++) {
+      this.fireworkEmbers.push({
+        x: Math.random() * this.width,
+        y: Math.random() * this.height,
+        vx: rand(-8, 8),
+        vy: rand(-22, -7),
+        size: rand(1.1, 2.7),
+        alpha: rand(0.22, 0.62),
+        phase: rand(0, Math.PI * 2),
+        swayAmp: rand(6, 16),
+        swaySpeed: rand(0.8, 1.9),
+        color: pick(emberColors),
+      });
+    }
+
+    // 5. Subtle festive constellation shimmer arc across the upper sky
+    this.festiveArcPoints = [];
+    const arcCount = 13;
+    for (let i = 0; i < arcCount; i++) {
+      const u = i / (arcCount - 1);
+      const nx = lerp(0.06, 0.94, u);
+      const arch = Math.sin(u * Math.PI);
+      const ny = 0.14 - arch * 0.085 + (i % 2 === 0 ? -0.008 : 0.01);
+      this.festiveArcPoints.push({
+        nx,
+        ny,
+        r: i % 3 === 0 ? rand(2.0, 2.9) : rand(1.1, 1.9),
+        phase: rand(0, Math.PI * 2),
+        twinkleSpeed: rand(1.2, 2.6),
+        color: i % 3 === 0 ? PALETTE.champagne : i % 2 === 0 ? PALETTE.gold : PALETTE.inner,
+        isStar: i % 3 === 0,
+      });
+    }
+  }
+
+  _createSkyLantern(side = null, initial = false) {
+    const chosenSide = side || (Math.random() < 0.5 ? 'left' : 'right');
+    const depth = rand(0.55, 1.15);
+    const nx = chosenSide === 'left' ? rand(0.03, 0.24) : rand(0.76, 0.97);
+    const x = nx * this.width;
+    const y = initial
+      ? rand(0.08, 0.94) * this.height
+      : this.height + rand(18, 64);
+
+    return {
+      side: chosenSide,
+      x,
+      y,
+      depth,
+      size: rand(8.5, 14.5) * depth,
+      vy: rand(-20, -9) * depth,
+      swayAmp: rand(8, 22) * depth,
+      swaySpeed: rand(0.45, 0.95),
+      tiltPhase: rand(0, Math.PI * 2),
+      flickerPhase: rand(0, Math.PI * 2),
+      flickerSpeed: rand(3.2, 6.2),
+      alpha: clamp(rand(0.42, 0.86) * depth, 0.36, 0.92),
+      tone: Math.random() < 0.65 ? PALETTE.gold : PALETTE.amber,
+    };
+  }
+
+  /**
    * Build ~1,180 staged glowing particles & tiny symbols for the signature
    * SheCodesMx glowing rose: stem -> leaves -> sepals -> sculptural 3D layered petals -> orbiting golden stardust ribbons.
    */
@@ -764,7 +956,7 @@ export class CosmosEngine {
         tx: curveX + spread,
         ty: y,
         delay: u * 0.9,
-        duration: rand(0.55, 0.82),
+        duration: rand(0.55, 0.75),
         color: isHighlight ? PALETTE.stemLight : PALETTE.stem,
         size: isHighlight ? rand(1.9, 3.2) : rand(2.2, 3.8),
         part: 'stem',
@@ -801,8 +993,8 @@ export class CosmosEngine {
         addParticle({
           tx: attachX + rx,
           ty: attachY + ry,
-          delay: baseDelay + u * 0.52 + rand(0, 0.14),
-          duration: rand(0.55, 0.84),
+          delay: baseDelay + u * 0.55 + rand(0, 0.12),
+          duration: rand(0.55, 0.75),
           color: isVeinOrRim && Math.random() < 0.58 ? PALETTE.stemLight : PALETTE.stem,
           size: isVeinOrRim ? rand(2.1, 3.5) : rand(1.6, 2.9),
           part: 'leaf',
@@ -811,8 +1003,8 @@ export class CosmosEngine {
       }
     };
 
-    buildLeaf(-1, 0.78, -0.46, 0.72);
-    buildLeaf(1, 0.62, -0.52, 0.92);
+    buildLeaf(-1, 0.78, -0.46, 0.95);
+    buildLeaf(1, 0.62, -0.52, 1.25);
 
     // Glowing sepals cradling the base of the rose bud
     for (let i = 0; i < 38; i++) {
@@ -823,8 +1015,8 @@ export class CosmosEngine {
       addParticle({
         tx,
         ty,
-        delay: 1.2 + u * 0.35,
-        duration: 0.65,
+        delay: 1.55 + u * 0.35,
+        duration: 0.6,
         color: Math.random() < 0.44 ? PALETTE.stemLight : PALETTE.stem,
         size: rand(1.9, 3.1),
         part: 'leaf',
@@ -874,8 +1066,8 @@ export class CosmosEngine {
         addParticle({
           tx,
           ty,
-          delay: delayStart + (i / count) * delaySpan + rand(0, 0.16),
-          duration: rand(0.85, 1.25),
+          delay: delayStart + (i / count) * delaySpan + rand(0, 0.14),
+          duration: rand(0.85, 1.15),
           color: chosenColor,
           size: isRim ? rand(2.4, 4.2) : rand(1.8, 3.4),
           alpha: isRim ? 0.98 : rand(0.74, 0.93),
@@ -896,8 +1088,8 @@ export class CosmosEngine {
       addParticle({
         tx: Math.cos(theta) * r,
         ty: Math.sin(theta) * r * 0.76 - 0.145,
-        delay: 1.75 + u * 0.55,
-        duration: rand(0.75, 1.05),
+        delay: 1.9 + u * 0.5,
+        duration: rand(0.65, 0.85),
         color: i < 42 ? PALETTE.core : PALETTE.inner,
         size: i < 28 ? rand(2.7, 4.5) : rand(2.0, 3.6),
         alpha: 0.99,
@@ -919,8 +1111,8 @@ export class CosmosEngine {
       cupLift: 0.055,
       color: PALETTE.inner,
       accentColor: PALETTE.core,
-      delayStart: 1.9,
-      delaySpan: 0.95,
+      delayStart: 2.2,
+      delaySpan: 0.75,
       part: 'inner',
       layer: 1,
       symbolChance: 0.24,
@@ -938,8 +1130,8 @@ export class CosmosEngine {
       cupLift: 0.075,
       color: PALETTE.mid,
       accentColor: PALETTE.inner,
-      delayStart: 2.35,
-      delaySpan: 1.18,
+      delayStart: 2.8,
+      delaySpan: 0.85,
       part: 'mid',
       layer: 2,
       symbolChance: 0.25,
@@ -957,8 +1149,8 @@ export class CosmosEngine {
       cupLift: 0.08,
       color: PALETTE.outer,
       accentColor: PALETTE.mid,
-      delayStart: 2.85,
-      delaySpan: 1.22,
+      delayStart: 3.4,
+      delaySpan: 0.95,
       part: 'outer',
       layer: 3,
       symbolChance: 0.22,
@@ -976,7 +1168,7 @@ export class CosmosEngine {
         yOffset: rand(-0.18, 0.36),
         size: rand(1.9, 3.6),
         phase: rand(0, Math.PI * 2),
-        delay: rand(2.2, 3.9),
+        delay: rand(3.6, 5.0),
         hasRibbon: i < 16,
         symbol: Math.random() < 0.3 ? pick(['✦', '*', '·']) : null,
       });
@@ -1047,7 +1239,7 @@ export class CosmosEngine {
     };
 
     if (style === 'heart') {
-      const count = this.reducedMotion ? 16 : 40;
+      const count = this.reducedMotion ? 18 : 52;
       for (let i = 0; i < count; i++) {
         const t = (i / count) * Math.PI * 2;
         const hx = (16 * Math.pow(Math.sin(t), 3)) / 16;
@@ -1058,13 +1250,13 @@ export class CosmosEngine {
             2 * Math.cos(3 * t) -
             Math.cos(4 * t)
           ) / 16;
-        const speed = this.reducedMotion ? 48 : rand(92, 132);
+        const speed = this.reducedMotion ? 42 : rand(62, 86);
         pushSpark(hx * speed, hy * speed, {
           color: i % 3 === 0 ? PALETTE.core : i % 2 === 0 ? PALETTE.mid : PALETTE.inner,
           size: rand(2.1, 3.8),
-          maxLife: rand(1.3, 2.0),
-          drag: 0.955,
-          gravity: 34,
+          maxLife: rand(2.4, 3.3),
+          drag: 0.968,
+          gravity: 16,
           crackle: true,
         });
       }
@@ -1193,14 +1385,18 @@ export class CosmosEngine {
       }
     }
 
-    // Occasional graceful shooting stars in ambient, quiz, and sakura
+    // Occasional graceful shooting stars in ambient, quiz, sakura, and fireworks
     if (
       !this.reducedMotion &&
-      (this.mode === 'ambient' || this.mode === 'quiz' || this.mode === 'sakura')
+      (this.mode === 'ambient' ||
+        this.mode === 'quiz' ||
+        this.mode === 'sakura' ||
+        this.mode === 'fireworks')
     ) {
       this.shootingStarTimer -= dt;
       if (this.shootingStarTimer <= 0) {
-        this.shootingStarTimer = rand(2.6, 5.8);
+        this.shootingStarTimer =
+          this.mode === 'fireworks' ? rand(2.2, 4.6) : rand(2.6, 5.8);
         this._spawnShootingStar();
       }
     }
@@ -1293,26 +1489,26 @@ export class CosmosEngine {
       this.roseElapsed += dt;
 
       if (!this.reducedMotion) {
-        if (!this.roseWave1Fired && this.roseElapsed >= 3.85) {
+        if (!this.roseWave1Fired && this.roseElapsed >= 4.6) {
           this.roseWave1Fired = true;
           this.triggerWave(PALETTE.mid);
           this._spawnFirework(this.width * 0.18, this.height * 0.22, PALETTE.gold, 'willow');
           this._spawnFirework(this.width * 0.82, this.height * 0.2, PALETTE.mid, 'double-ring');
         }
-        if (!this.roseWave2Fired && this.roseElapsed >= 4.55) {
+        if (!this.roseWave2Fired && this.roseElapsed >= 5.3) {
           this.roseWave2Fired = true;
           this.triggerWave(PALETTE.gold);
           this._spawnFirework(this.width * 0.5, this.height * 0.14, PALETTE.gold, 'chrysanthemum');
         }
-        if (!this.roseWave3Fired && this.roseElapsed >= 5.2) {
+        if (!this.roseWave3Fired && this.roseElapsed >= 6.0) {
           this.roseWave3Fired = true;
           this.triggerWave(PALETTE.inner);
           this._spawnFirework(this.width * 0.22, this.height * 0.16, PALETTE.lavender, 'heart');
         }
-        if (this.roseElapsed >= 5.5) {
+        if (this.roseElapsed >= 6.4) {
           this.roseFireworkTimer -= dt;
           if (this.roseFireworkTimer <= 0) {
-            this.roseFireworkTimer = rand(1.4, 2.4);
+            this.roseFireworkTimer = rand(1.8, 2.8);
             const sideX =
               Math.random() < 0.5
                 ? rand(0.09, 0.28) * this.width
@@ -1338,8 +1534,42 @@ export class CosmosEngine {
       }
     }
 
-    // Update fireworks mode lively launcher (every ~0.7–1.2s)
+    // Update fireworks mode lively launcher (every ~0.7–1.2s) & atmospheric layers
     if (this.mode === 'fireworks') {
+      this.fireworkElapsed += dt;
+
+      // Update sky lanterns rising softly along the left/right margins
+      for (let i = 0; i < this.skyLanterns.length; i++) {
+        const ln = this.skyLanterns[i];
+        ln.y += ln.vy * dt * motionScale;
+        if (ln.y < -ln.size * 3.2) {
+          this.skyLanterns[i] = this._createSkyLantern(ln.side, false);
+        }
+      }
+
+      // Update champagne/gold bokeh orbs
+      for (const bk of this.fireworkBokeh) {
+        bk.x += bk.vx * dt * motionScale;
+        bk.y += bk.vy * dt * motionScale;
+        if (bk.y < -bk.r * 2) {
+          bk.y = this.height + bk.r * 2;
+        }
+        if (bk.x < -bk.r * 2) bk.x = this.width + bk.r * 2;
+        if (bk.x > this.width + bk.r * 2) bk.x = -bk.r * 2;
+      }
+
+      // Update floating soft embers
+      for (const em of this.fireworkEmbers) {
+        em.y += em.vy * dt * motionScale;
+        em.x += em.vx * dt * motionScale;
+        if (em.y < -12) {
+          em.y = this.height + 12;
+          em.x = Math.random() * this.width;
+        }
+        if (em.x < -12) em.x = this.width + 12;
+        if (em.x > this.width + 12) em.x = -12;
+      }
+
       this.fireworkTimer -= dt;
       if (this.fireworkTimer <= 0) {
         if (this.reducedMotion) {
@@ -1470,33 +1700,37 @@ export class CosmosEngine {
     ctx.fillStyle = BG_COLOR;
     ctx.fillRect(0, 0, w, h);
 
-    // 2. Subtle top ambient radial glow
-    const glowAlpha =
-      this.mode === 'quiz'
-        ? 0.1
-        : this.mode === 'sakura'
-          ? 0.18
-          : this.mode === 'rose-finale'
-            ? 0.24
-            : 0.2;
-    const topGlow = ctx.createRadialGradient(
-      w * 0.5,
-      h * 0.08,
-      0,
-      w * 0.5,
-      h * 0.14,
-      Math.max(w, h) * 0.72
-    );
-    topGlow.addColorStop(
-      0,
-      this.mode === 'sakura'
-        ? `rgba(255, 92, 147, ${glowAlpha})`
-        : `rgba(225, 15, 55, ${glowAlpha})`
-    );
-    topGlow.addColorStop(0.45, `rgba(110, 12, 48, ${glowAlpha * 0.4})`);
-    topGlow.addColorStop(1, 'rgba(4, 2, 8, 0)');
-    ctx.fillStyle = topGlow;
-    ctx.fillRect(0, 0, w, h);
+    // 2. Atmospheric sky backdrop
+    if (this.mode === 'fireworks') {
+      this._renderFireworksSky(ctx);
+    } else {
+      const glowAlpha =
+        this.mode === 'quiz'
+          ? 0.1
+          : this.mode === 'sakura'
+            ? 0.18
+            : this.mode === 'rose-finale'
+              ? 0.24
+              : 0.2;
+      const topGlow = ctx.createRadialGradient(
+        w * 0.5,
+        h * 0.08,
+        0,
+        w * 0.5,
+        h * 0.14,
+        Math.max(w, h) * 0.72
+      );
+      topGlow.addColorStop(
+        0,
+        this.mode === 'sakura'
+          ? `rgba(255, 92, 147, ${glowAlpha})`
+          : `rgba(225, 15, 55, ${glowAlpha})`
+      );
+      topGlow.addColorStop(0.45, `rgba(110, 12, 48, ${glowAlpha * 0.4})`);
+      topGlow.addColorStop(1, 'rgba(4, 2, 8, 0)');
+      ctx.fillStyle = topGlow;
+      ctx.fillRect(0, 0, w, h);
+    }
 
     // 3. Twinkling stardust + graceful shooting stars
     this._renderStars(ctx);
@@ -1514,7 +1748,9 @@ export class CosmosEngine {
       this._renderFireworks(ctx, 0.85);
       this._renderRoseFinale(ctx);
     } else if (this.mode === 'fireworks') {
+      this._renderFireworksAtmosphere(ctx);
       this._renderFireworks(ctx, 1.0);
+      this._renderFireworksForeground(ctx);
     }
 
     // 5. Global interactive overlays (waves + bursts work in every mode)
@@ -1862,12 +2098,12 @@ export class CosmosEngine {
     // Peak bloom opening (3.6s - 5.5s): petals open wider, then breathe gently
     let bloomOpen = 1;
     if (!this.reducedMotion) {
-      const openPhase = clamp((t - 3.6) / 1.5, 0, 1);
+      const openPhase = clamp((t - 4.0) / 1.4, 0, 1);
       const peakOvershoot = Math.sin(openPhase * Math.PI) * 0.09;
       const settledBase = lerp(0.83, 1.0, easeOutCubic(openPhase));
       const breathe =
-        t > 4.8
-          ? Math.sin((t - 4.8) * 1.35) * 0.03 * clamp((t - 4.8) / 0.8, 0, 1)
+        t > 5.2
+          ? Math.sin((t - 5.2) * 1.35) * 0.03 * clamp((t - 5.2) / 1.0, 0, 1)
           : 0;
       bloomOpen = settledBase + peakOvershoot + breathe;
     }
@@ -1876,7 +2112,7 @@ export class CosmosEngine {
     ctx.globalCompositeOperation = 'lighter';
 
     // Luminous rose core halo as petals assemble
-    const haloStrength = clamp((t - 1.5) / 2.2, 0, 1);
+    const haloStrength = clamp((t - 1.8) / 2.6, 0, 1);
     if (haloStrength > 0.01) {
       const haloR = scale * 1.2 * bloomOpen;
       const halo = ctx.createRadialGradient(
@@ -1898,7 +2134,7 @@ export class CosmosEngine {
     }
 
     // Subtle emerald stem glow
-    const stemGlow = clamp(t / 1.8, 0, 1);
+    const stemGlow = clamp(t / 1.6, 0, 1);
     if (stemGlow > 0.01) {
       const sGrad = ctx.createRadialGradient(
         cx,
@@ -1928,7 +2164,7 @@ export class CosmosEngine {
         localP = easeInOutSine(progress);
       } else {
         if (t < p.delay) {
-          const ambientFade = clamp(t / Math.max(0.2, p.delay), 0, 1) * 0.16;
+          const ambientFade = clamp(t / Math.max(0.2, p.delay), 0, 1) * 0.05;
           if (ambientFade <= 0.01) continue;
           const ax = cx + p.sx * scale;
           const ay = cy + p.sy * scale;
@@ -1941,7 +2177,7 @@ export class CosmosEngine {
         localP = clamp((t - p.delay) / p.duration, 0, 1);
       }
 
-      const eased = easeOutCubic(localP);
+      const eased = easeInOutCubic(localP);
       const isPetal =
         p.part === 'core' ||
         p.part === 'inner' ||
@@ -2041,6 +2277,343 @@ export class CosmosEngine {
         ctx.globalAlpha = alpha * 0.92;
         ctx.fillText(o.symbol, x, y);
       }
+    }
+
+    ctx.restore();
+  }
+
+  /**
+   * Layer 1 for 'fireworks' mode: romantic New Year's Eve twilight sky gradient,
+   * subtle indigo/crimson/gold nebula clouds, and warm horizon reflection.
+   */
+  _renderFireworksSky(ctx) {
+    const w = this.width;
+    const h = this.height;
+    const fadeIn = this.reducedMotion
+      ? 1
+      : easeOutCubic(clamp(this.fireworkElapsed / 0.75, 0, 1));
+    const breathe = this.reducedMotion ? 0 : Math.sin(this.elapsed * 0.42) * 0.025;
+
+    // Deep midnight indigo -> twilight plum -> crimson dusk -> warm golden horizon
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+    skyGrad.addColorStop(0, '#050616');
+    skyGrad.addColorStop(0.32, '#0d0924');
+    skyGrad.addColorStop(0.64, '#1b0b28');
+    skyGrad.addColorStop(0.84, '#2a1025');
+    skyGrad.addColorStop(0.95, '#3b1c1f');
+    skyGrad.addColorStop(1, '#221015');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    // Subtle indigo nebula plume (upper-left)
+    const neb1 = ctx.createRadialGradient(
+      w * 0.2,
+      h * 0.22,
+      0,
+      w * 0.2,
+      h * 0.22,
+      Math.max(w, h) * 0.56
+    );
+    neb1.addColorStop(0, `rgba(92, 74, 210, ${(0.16 + breathe) * fadeIn})`);
+    neb1.addColorStop(0.5, `rgba(48, 28, 118, ${0.07 * fadeIn})`);
+    neb1.addColorStop(1, 'rgba(4, 2, 8, 0)');
+    ctx.fillStyle = neb1;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle crimson-rose nebula plume (upper-right)
+    const neb2 = ctx.createRadialGradient(
+      w * 0.82,
+      h * 0.26,
+      0,
+      w * 0.82,
+      h * 0.26,
+      Math.max(w, h) * 0.52
+    );
+    neb2.addColorStop(0, `rgba(225, 38, 96, ${(0.14 - breathe * 0.5) * fadeIn})`);
+    neb2.addColorStop(0.48, `rgba(130, 18, 62, ${0.065 * fadeIn})`);
+    neb2.addColorStop(1, 'rgba(4, 2, 8, 0)');
+    ctx.fillStyle = neb2;
+    ctx.fillRect(0, 0, w, h);
+
+    // Soft golden zenith mist near top center
+    const nebTop = ctx.createRadialGradient(
+      w * 0.5,
+      h * 0.04,
+      0,
+      w * 0.5,
+      h * 0.08,
+      Math.max(w, h) * 0.45
+    );
+    nebTop.addColorStop(0, `rgba(255, 212, 140, ${(0.13 + breathe) * fadeIn})`);
+    nebTop.addColorStop(0.5, `rgba(255, 130, 108, ${0.055 * fadeIn})`);
+    nebTop.addColorStop(1, 'rgba(4, 2, 8, 0)');
+    ctx.fillStyle = nebTop;
+    ctx.fillRect(0, 0, w, h);
+
+    // Warm golden horizon reflection glow rising gently from the lower edge
+    const horizonGlow = ctx.createRadialGradient(
+      w * 0.5,
+      h * 0.99,
+      0,
+      w * 0.5,
+      h * 0.95,
+      Math.max(w * 0.85, h * 0.34)
+    );
+    horizonGlow.addColorStop(0, `rgba(255, 208, 132, ${(0.24 + breathe) * fadeIn})`);
+    horizonGlow.addColorStop(0.38, `rgba(255, 138, 78, ${0.12 * fadeIn})`);
+    horizonGlow.addColorStop(0.7, `rgba(198, 52, 86, ${0.055 * fadeIn})`);
+    horizonGlow.addColorStop(1, 'rgba(4, 2, 8, 0)');
+    ctx.fillStyle = horizonGlow;
+    ctx.fillRect(0, h * 0.52, w, h * 0.48);
+
+    ctx.restore();
+  }
+
+  /**
+   * Layer 2 for 'fireworks' mode (behind bursts): top festive constellation arc,
+   * champagne/gold bokeh orbs, and delicate rising embers.
+   */
+  _renderFireworksAtmosphere(ctx) {
+    const w = this.width;
+    const h = this.height;
+    const fadeIn = this.reducedMotion
+      ? 1
+      : easeOutCubic(clamp(this.fireworkElapsed / 0.8, 0, 1));
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    // 1. Subtle festive constellation / shimmer arc across the upper sky
+    if (this.festiveArcPoints.length > 1) {
+      const arcCoords = this.festiveArcPoints.map((pt) => ({
+        x: pt.nx * w,
+        y: pt.ny * h,
+        pt,
+      }));
+
+      ctx.strokeStyle = `rgba(255, 224, 168, ${0.16 * fadeIn})`;
+      ctx.lineWidth = 0.95;
+      ctx.beginPath();
+      for (let i = 0; i < arcCoords.length; i++) {
+        const p = arcCoords[i];
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+
+      for (const { x, y, pt } of arcCoords) {
+        const tw = this.reducedMotion
+          ? 0.85
+          : 0.58 + 0.42 * Math.sin(this.elapsed * pt.twinkleSpeed + pt.phase);
+        const sprite = this._getSprite(pt.color);
+        const sz = pt.r * 5.2;
+        ctx.globalAlpha = 0.72 * tw * fadeIn;
+        ctx.drawImage(sprite, x - sz * 0.5, y - sz * 0.5, sz, sz);
+
+        if (pt.isStar) {
+          const arm = pt.r * (1.8 + 0.65 * tw);
+          ctx.strokeStyle = hexToRgba(PALETTE.champagne, 0.48 * tw * fadeIn);
+          ctx.lineWidth = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(x - arm, y);
+          ctx.lineTo(x + arm, y);
+          ctx.moveTo(x, y - arm);
+          ctx.lineTo(x, y + arm);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 2. Soft champagne / golden bokeh orbs
+    for (const bk of this.fireworkBokeh) {
+      const pulse = this.reducedMotion
+        ? 0.85
+        : 0.74 + 0.26 * Math.sin(this.elapsed * bk.pulseSpeed + bk.phase);
+      const sprite = this._getSprite(bk.color);
+      const d = bk.r * 2;
+      ctx.globalAlpha = bk.alpha * pulse * fadeIn;
+      ctx.drawImage(sprite, bk.x - bk.r, bk.y - bk.r, d, d);
+    }
+
+    // 3. Delicate floating embers & golden sparkles
+    for (const em of this.fireworkEmbers) {
+      const sway = this.reducedMotion
+        ? 0
+        : Math.sin(this.elapsed * em.swaySpeed + em.phase) * em.swayAmp;
+      const tw = this.reducedMotion
+        ? 0.85
+        : 0.48 + 0.52 * Math.sin(this.elapsed * 2.2 + em.phase);
+      const sprite = this._getSprite(em.color);
+      const sz = em.size * 4.8;
+      ctx.globalAlpha = em.alpha * tw * fadeIn;
+      ctx.drawImage(sprite, em.x + sway - sz * 0.5, em.y - sz * 0.5, sz, sz);
+    }
+
+    ctx.restore();
+  }
+
+  /**
+   * Layer 3 for 'fireworks' mode (in front of bursts): dreamy distant hills &
+   * illuminated city silhouette with twinkling warm lights, plus floating sky lanterns
+   * gently ascending along the left and right margins.
+   */
+  _renderFireworksForeground(ctx) {
+    const w = this.width;
+    const h = this.height;
+    const fadeIn = this.reducedMotion
+      ? 1
+      : easeOutCubic(clamp(this.fireworkElapsed / 0.85, 0, 1));
+    const baseLineY = h * 0.945;
+
+    ctx.save();
+
+    // 1. Far misty rolling hills silhouette
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = fadeIn;
+    ctx.fillStyle = '#0c0618';
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    ctx.lineTo(0, h * 0.905);
+    ctx.bezierCurveTo(w * 0.18, h * 0.865, w * 0.34, h * 0.915, w * 0.52, h * 0.895);
+    ctx.bezierCurveTo(w * 0.72, h * 0.87, w * 0.86, h * 0.91, w, h * 0.885);
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // 2. Distant city skyline nestled on the horizon
+    ctx.fillStyle = '#080412';
+    for (const b of this.cityBuildings) {
+      const bx = b.nx * w;
+      const bw = Math.max(4, b.nw * w);
+      const bh = b.nh * h;
+      const topY = baseLineY - bh;
+      ctx.fillRect(bx, topY, bw, h - topY);
+
+      if (b.hasSpire) {
+        const cx = bx + bw * 0.5;
+        ctx.fillRect(cx - 0.75, topY - b.spireH * h, 1.5, b.spireH * h);
+      }
+    }
+
+    // 3. Soft warm golden ridge mist & twinkling miniature city lights
+    ctx.globalCompositeOperation = 'lighter';
+    for (const l of this.cityLights) {
+      const tw = this.reducedMotion
+        ? 0.85
+        : 0.45 + 0.55 * Math.sin(this.elapsed * l.twinkleSpeed + l.phase);
+      const lx = l.nx * w;
+      const ly = baseLineY - l.nyOffset * h;
+      const sprite = this._getSprite(l.color);
+      const sz = l.size * 5.2;
+      ctx.globalAlpha = l.alpha * tw * fadeIn * 0.9;
+      ctx.drawImage(sprite, lx - sz * 0.5, ly - sz * 0.5, sz, sz);
+    }
+
+    // 4. Closer dark rolling hills grounding the bottom edge
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = fadeIn;
+    ctx.fillStyle = '#05030b';
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    ctx.lineTo(0, h * 0.945);
+    ctx.bezierCurveTo(w * 0.24, h * 0.915, w * 0.42, h * 0.968, w * 0.64, h * 0.948);
+    ctx.bezierCurveTo(w * 0.82, h * 0.93, w * 0.92, h * 0.955, w, h * 0.935);
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle warm golden rim highlight hugging the lower horizon curve
+    ctx.strokeStyle = `rgba(255, 198, 120, ${0.22 * fadeIn})`;
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.945);
+    ctx.bezierCurveTo(w * 0.24, h * 0.915, w * 0.42, h * 0.968, w * 0.64, h * 0.948);
+    ctx.bezierCurveTo(w * 0.82, h * 0.93, w * 0.92, h * 0.955, w, h * 0.935);
+    ctx.stroke();
+
+    // 5. Floating golden/amber sky lanterns ascending gently on left & right margins
+    for (const ln of this.skyLanterns) {
+      const sway = this.reducedMotion
+        ? 0
+        : Math.sin(this.elapsed * ln.swaySpeed + ln.tiltPhase) * ln.swayAmp;
+      const tilt = this.reducedMotion
+        ? 0
+        : Math.cos(this.elapsed * ln.swaySpeed + ln.tiltPhase) * 0.085;
+      const flicker = this.reducedMotion
+        ? 0.92
+        : 0.84 + 0.16 * Math.sin(this.elapsed * ln.flickerSpeed + ln.flickerPhase);
+
+      const lx = ln.x + sway;
+      const ly = ln.y;
+      const s = ln.size;
+      const topW = s * 0.62;
+      const botW = s * 0.38;
+      const bodyH = s * 1.18;
+
+      // Soft warm outer halo (glow sprite, zero shadowBlur)
+      ctx.globalCompositeOperation = 'lighter';
+      const haloSprite = this._getSprite(ln.tone);
+      const haloSize = s * 5.6;
+      ctx.globalAlpha = ln.alpha * flicker * 0.46 * fadeIn;
+      ctx.drawImage(
+        haloSprite,
+        lx - haloSize * 0.5,
+        ly - haloSize * 0.48,
+        haloSize,
+        haloSize
+      );
+
+      // Paper lantern body
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.rotate(tilt);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = ln.alpha * fadeIn;
+
+      const bodyGrad = ctx.createLinearGradient(0, -bodyH * 0.5, 0, bodyH * 0.5);
+      bodyGrad.addColorStop(0, ln.tone === PALETTE.amber ? '#d96b38' : '#e69448');
+      bodyGrad.addColorStop(0.55, '#ffd48c');
+      bodyGrad.addColorStop(1, '#fff6dc');
+      ctx.fillStyle = bodyGrad;
+
+      ctx.beginPath();
+      ctx.moveTo(-topW, -bodyH * 0.34);
+      ctx.quadraticCurveTo(-topW * 1.04, -bodyH * 0.56, 0, -bodyH * 0.56);
+      ctx.quadraticCurveTo(topW * 1.04, -bodyH * 0.56, topW, -bodyH * 0.34);
+      ctx.lineTo(botW, bodyH * 0.48);
+      ctx.lineTo(-botW, bodyH * 0.48);
+      ctx.closePath();
+      ctx.fill();
+
+      // Faint warm paper ribs for delicate depth
+      ctx.strokeStyle = 'rgba(180, 92, 42, 0.24)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(0, -bodyH * 0.54);
+      ctx.lineTo(0, bodyH * 0.47);
+      ctx.moveTo(-topW * 0.5, -bodyH * 0.46);
+      ctx.lineTo(-botW * 0.5, bodyH * 0.47);
+      ctx.moveTo(topW * 0.5, -bodyH * 0.46);
+      ctx.lineTo(botW * 0.5, bodyH * 0.47);
+      ctx.stroke();
+
+      // Bright candle core glint at the base of the lantern
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = ln.alpha * flicker * 0.85 * fadeIn;
+      const coreSprite = this._getSprite(PALETTE.champagne);
+      const coreSize = s * 1.5;
+      ctx.drawImage(
+        coreSprite,
+        -coreSize * 0.5,
+        bodyH * 0.24 - coreSize * 0.5,
+        coreSize,
+        coreSize
+      );
+
+      ctx.restore();
     }
 
     ctx.restore();
